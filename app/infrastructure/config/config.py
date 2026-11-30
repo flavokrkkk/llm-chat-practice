@@ -1,4 +1,5 @@
 import os
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -30,6 +31,7 @@ class AgentConfig(BaseModel):
     recursion_limit: int = Field(default=10, gt=0)
     run_timeout_seconds: float = Field(default=60.0, gt=0)
     currency: str = "₸"
+    confirmation_ttl_seconds: int = Field(default=300, gt=0, le=3600)
 
 
 class CheckpointerConfig(BaseModel):
@@ -60,6 +62,7 @@ class PasswordHashConfig(BaseModel):
 
 class TransferConfig(BaseModel):
     demo_delay_seconds: float = 0.0
+    max_amount_per_transfer: Decimal = Field(default=Decimal("1000000.00"), gt=0)
 
 
 class RedisConfig(BaseModel):

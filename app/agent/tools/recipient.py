@@ -1,20 +1,11 @@
 from langchain_core.tools import BaseTool, tool
 from langgraph.prebuilt import ToolRuntime
 from pydantic import EmailStr
+from utils.mask import mask_name
 
 from app.agent.graph.state import AgentContext
 from app.agent.tools.deps import ToolDeps
 from app.core.services.user_service import UserService
-
-
-def mask_name(full_name: str) -> str:
-    """«Иван Петров» → «Иван П.»"""
-    parts = full_name.split()
-    if not parts:
-        return "клиент банка"
-    if len(parts) == 1:
-        return parts[0]
-    return f"{parts[0]} {parts[-1][0]}."
 
 
 def make_find_recipient(deps: ToolDeps) -> BaseTool:

@@ -4,15 +4,22 @@ from uuid import UUID
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
-from utils.enums import PendingActionKind, PendingActionStatus
 
 from app.core.schemas.pending_action import PendingActionSchema
 from app.infrastructure.database.models.pending_action import PendingAction
+from app.utils.enums import PendingActionKind, PendingActionStatus
 
 from .base_repository import SqlAlchemyRepository
 
 
 class PendingActionRepository(SqlAlchemyRepository):
+    async def find_by_id(self, action_id: UUID) -> PendingActionSchema | None:
+        query = select(PendingAction).where(PendingAction.id == action_id)
+
+        row = (await self.session.execute(query)).scalar_one_or_none()
+
+        return PendingActionSchema.model_validate(row) if row is not None else None
+
     async def find_by_tool_call_id(
         self, chat_id: UUID, tool_call_id: str
     ) -> PendingActionSchema | None:
@@ -31,7 +38,7 @@ class PendingActionRepository(SqlAlchemyRepository):
         user_id: UUID,
         kind: PendingActionKind,
         payload: dict[str, Any],
-        ttl_seconds: float,
+        ttl_seconds: int,
     ) -> tuple[PendingActionSchema, bool]:
         query = (
             insert(PendingAction)

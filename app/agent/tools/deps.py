@@ -13,3 +13,4 @@ class ToolDeps:
     cache: RedisCache
     currency: str
     transfer_demo_delay: float
+    confirmation_ttl_seconds: int

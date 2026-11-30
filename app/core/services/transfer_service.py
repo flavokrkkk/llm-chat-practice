@@ -11,9 +11,9 @@ from app.core.repositories.user_repository import UserRepository
 from app.core.schemas.base import CursorPaginationResponse
 from app.core.schemas.transfer import TransferSchema
 from app.infrastructure.errors.exceptions import (
-    BadRequestError,
     ConflictError,
     InsufficientFundsError,
+    SelfTransferError,
 )
 
 
@@ -26,7 +26,7 @@ class TransferService:
 
     def _validate_transfer(self, from_user_id: UUID, to_user_id: UUID) -> None:
         if from_user_id == to_user_id:
-            raise BadRequestError("Cannot transfer funds to yourself")
+            raise SelfTransferError("Cannot transfer funds to yourself")
 
     async def get_transfers_history(
         self,

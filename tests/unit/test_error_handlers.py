@@ -10,9 +10,11 @@ from app.infrastructure.errors.auth_exceptions import (
 )
 from app.infrastructure.errors.error_handlers import register_exception_handlers
 from app.infrastructure.errors.exceptions import (
+    ActionExpiredError,
     InsufficientFundsError,
     NotFoundError,
     RateLimitExceededError,
+    SelfTransferError,
 )
 from app.infrastructure.middleware.logging_middleware import RequestIdMiddleware
 
@@ -91,6 +93,10 @@ def validation_client() -> TestClient:
             "ACCOUNT_DISABLED",
             id="account_disabled",
         ),
+        pytest.param(
+            ActionExpiredError("x"), 410, "ACTION_EXPIRED", id="action_expired"
+        ),
+        pytest.param(SelfTransferError("x"), 400, "SELF_TRANSFER", id="self_transfer"),
     ],
 )
 def test_exception_maps_to_status_and_code(exc, status, code):

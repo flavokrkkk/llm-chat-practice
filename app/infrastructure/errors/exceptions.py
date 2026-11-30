@@ -1,3 +1,6 @@
+from starlette import status
+
+
 class AppException(Exception):
     """Базовый класс ошибок приложения.
 
@@ -71,3 +74,15 @@ class ServiceUnavailableError(AppException):
 class LLMUnavailableError(AppException):
     status_code = 503
     error_code = "LLM_UNAVAILABLE"
+
+
+class ActionExpiredError(AppException):
+    status_code = 410
+    error_code = "ACTION_EXPIRED"
+
+
+class SelfTransferError(AppException):
+    """Попытка перевести деньги на собственный счёт."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    error_code = "SELF_TRANSFER"
