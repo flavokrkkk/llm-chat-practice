@@ -48,6 +48,9 @@ class PendingActionService:
                 "The amount must contain a maximum of 2 decimal places."
             )
 
+    async def find_action_by_id(self, action_id: UUID) -> PendingActionSchema | None:
+        return await self.pending_action_repository.find_by_id(action_id)
+
     async def make_decision(
         self,
         action_id: UUID,

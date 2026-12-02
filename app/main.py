@@ -71,6 +71,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 cache=app.state.cache,
                 currency=settings.agent.currency,
                 transfer_demo_delay=settings.transfer.demo_delay_seconds,
+                max_amount_per_transfer=settings.transfer.max_amount_per_transfer,
+                confirmation_ttl_seconds=settings.agent.confirmation_ttl_seconds,
             )
         )
 

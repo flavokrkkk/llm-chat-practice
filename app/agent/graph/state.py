@@ -10,6 +10,7 @@ from langgraph.graph.state import CompiledStateGraph
 @dataclass
 class AgentContext:
     user_id: UUID
+    chat_id: UUID
 
 
 class AgentState(TypedDict):

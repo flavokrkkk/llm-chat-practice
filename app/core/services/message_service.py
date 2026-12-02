@@ -98,7 +98,7 @@ class MessageService:
                         "configurable": {"thread_id": str(chat_id)},
                         "recursion_limit": self.agent_config.recursion_limit,
                     },
-                    context=AgentContext(user_id=user_id),
+                    context=AgentContext(user_id=user_id, chat_id=chat_id),
                 )
         except TimeoutError as exc:
             raise LLMUnavailableError("LLM timeout") from exc

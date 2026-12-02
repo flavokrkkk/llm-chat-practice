@@ -26,7 +26,7 @@ async def test_interrupt_pauses_graph_and_resume_continues_it():
     llm = model_calling_tool("create_transfer", final_answer="Перевод выполнен.")
     graph = build_graph(llm=llm, tools=[create_transfer], checkpointer=InMemorySaver())
     config = run_config("chat-1")
-    context = AgentContext(user_id=uuid.uuid4())
+    context = AgentContext(user_id=uuid.uuid4(), chat_id=uuid.uuid4())
 
     result = await graph.ainvoke(
         {"messages": [HumanMessage("Переведи 500", id="msg-1")]},

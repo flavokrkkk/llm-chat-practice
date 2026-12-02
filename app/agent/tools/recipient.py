@@ -1,11 +1,11 @@
 from langchain_core.tools import BaseTool, tool
 from langgraph.prebuilt import ToolRuntime
 from pydantic import EmailStr
-from utils.mask import mask_name
 
 from app.agent.graph.state import AgentContext
 from app.agent.tools.deps import ToolDeps
 from app.core.services.user_service import UserService
+from app.utils.mask import mask_name
 
 
 def make_find_recipient(deps: ToolDeps) -> BaseTool:

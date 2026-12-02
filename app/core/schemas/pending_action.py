@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from utils.enums import PendingActionKind, PendingActionStatus
+from app.utils.enums import PendingActionKind, PendingActionStatus
 
 from .base import BaseSchema
 
