@@ -9,7 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.graph.state import AgentContext
 from app.agent.tools.deps import ToolDeps
+from app.core.schemas.transfer import TransferPayload
 from app.core.services.pending_action_service import PendingActionService
+from app.core.services.transfer_service import TransferService
 from app.infrastructure.errors.auth_exceptions import AccountDisabledError
 from app.infrastructure.errors.exception_constants import TRANSFER_ERRORS
 from app.infrastructure.errors.exceptions import (
@@ -21,6 +23,22 @@ from app.infrastructure.errors.exceptions import (
 from app.utils.enums import PendingActionStatus
 
 from .formatting import format_money
+
+TRANSFER_SERVICE_ERRORS = (
+    NotFoundError,
+    InsufficientFundsError,
+    SelfTransferError,
+    BadRequestError,
+    AccountDisabledError,
+)
+
+
+def to_tool_exception(exc: Exception, deps: ToolDeps) -> ToolException:
+    if isinstance(exc, BadRequestError):
+        return ToolException(
+            amount_error_message(deps.max_amount_per_transfer, deps.currency)
+        )
+    return ToolException(TRANSFER_ERRORS[type(exc)])
 
 
 def amount_error_message(limit: Decimal, currency: str) -> str:
@@ -71,21 +89,8 @@ def make_create_transfer(deps: ToolDeps) -> BaseTool:
                     amount=amount,
                 )
 
-        except (
-            NotFoundError,
-            InsufficientFundsError,
-            SelfTransferError,
-            BadRequestError,
-            AccountDisabledError,
-        ) as exc:
-            if isinstance(exc, BadRequestError):
-                message = amount_error_message(
-                    deps.max_amount_per_transfer, deps.currency
-                )
-            else:
-                message = TRANSFER_ERRORS[type(exc)]
-
-            raise ToolException(message) from exc
+        except TRANSFER_SERVICE_ERRORS as exc:
+            raise to_tool_exception(exc, deps)
 
         action_id = prepared.id
 
@@ -110,7 +115,26 @@ def make_create_transfer(deps: ToolDeps) -> BaseTool:
             return "Клиент отменил перевод."
 
         if current.status == PendingActionStatus.APPROVED:
-            return "Перевод выполнен: ..."
+            async with deps.session_factory() as session:
+                transfer_payload = TransferPayload.model_validate(current.payload)
+
+                sender_id = runtime.context.user_id
+
+                idempotency_key = f"agent:{runtime.context.chat_id}:{tool_call_id}"
+
+                try:
+                    transfer = await TransferService(
+                        session, demo_delay=deps.transfer_demo_delay
+                    ).transfer_atomic_update(
+                        from_user_id=sender_id,
+                        to_user_id=transfer_payload.recipient_id,
+                        amount=transfer_payload.amount,
+                        idempotency_key=idempotency_key,
+                    )
+                except TRANSFER_SERVICE_ERRORS as exc:
+                    raise to_tool_exception(exc, deps)
+
+                return f"Перевод выполнен: {format_money(transfer.amount, deps.currency)} получателю {transfer_payload.recipient_masked_name}."
 
         raise RuntimeError(
             f"Unexpected pending action status after resume: {current.status}"
