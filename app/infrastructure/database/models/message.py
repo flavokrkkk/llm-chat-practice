@@ -22,6 +22,7 @@ from app.utils.enums import MessageRole
 
 if TYPE_CHECKING:
     from app.infrastructure.database.models.chat import Chat
+    from app.infrastructure.database.models.pending_action import PendingAction
 
 
 class Message(UUIDPkMixin, CreatedAtMixin, Base):
@@ -64,3 +65,6 @@ class Message(UUIDPkMixin, CreatedAtMixin, Base):
     idempotency_key: Mapped[str | None] = mapped_column(String(255))
 
     chat: Mapped["Chat"] = relationship(back_populates="messages", lazy="raise")
+    pending_actions: Mapped[list["PendingAction"]] = relationship(
+        back_populates="message", lazy="raise"
+    )

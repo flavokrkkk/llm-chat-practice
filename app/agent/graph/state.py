@@ -11,6 +11,7 @@ from langgraph.graph.state import CompiledStateGraph
 class AgentContext:
     user_id: UUID
     chat_id: UUID
+    message_id: UUID
 
 
 class AgentState(TypedDict):

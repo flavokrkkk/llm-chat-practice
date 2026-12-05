@@ -1,13 +1,10 @@
 from datetime import datetime
-from typing import NewType
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import BaseId, BaseSchema
+from .base import BaseSchema
 from .message import MessageSchema
-
-ChatId = NewType("ChatId", BaseId)
 
 
 class ChatCreate(BaseModel):
@@ -17,7 +14,7 @@ class ChatCreate(BaseModel):
 
 
 class ChatSchema(BaseSchema):
-    id: ChatId
+    id: UUID
     user_id: UUID
     title: str
     created_at: datetime

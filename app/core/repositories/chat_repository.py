@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import func, insert, literal_column, select, true
 from sqlalchemy.dialects.postgresql import JSONB
 
-from app.core.schemas.chat import ChatId, ChatSchema, ChatWithMessagesSchema
+from app.core.schemas.chat import ChatSchema, ChatWithMessagesSchema
 from app.infrastructure.database.models.chat import Chat
 from app.infrastructure.database.models.message import Message
 from app.infrastructure.errors.exceptions import NotFoundError
@@ -19,7 +19,7 @@ class ChatRepository(SqlAlchemyRepository):
 
         return ChatSchema.model_validate(result)
 
-    async def get_chat_by_id(self, chat_id: ChatId, user_id: UUID) -> ChatSchema:
+    async def get_chat_by_id(self, chat_id: UUID, user_id: UUID) -> ChatSchema:
         result = (
             await self.session.execute(
                 select(Chat).where(Chat.id == chat_id, Chat.user_id == user_id)

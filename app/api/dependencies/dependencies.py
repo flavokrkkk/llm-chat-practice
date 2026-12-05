@@ -12,6 +12,7 @@ from app.core.security import JWTManager, PasswordHasher
 from app.core.services.auth_service import AuthService
 from app.core.services.chat_service import ChatService
 from app.core.services.message_service import MessageService
+from app.core.services.pending_action_service import PendingActionService
 from app.core.services.transfer_service import TransferService
 from app.core.services.user_service import UserService
 from app.infrastructure.config.config import settings
@@ -63,13 +64,28 @@ def get_chat_service(session: SessionDep) -> ChatService:
     return ChatService(session)
 
 
-def get_message_service(session: SessionDep, graph: GraphDep) -> MessageService:
+def get_pending_action_service(session: SessionDep) -> PendingActionService:
+    """Функция для инъекции зависимости PendingActionService"""
+
+    return PendingActionService(
+        session=session,
+        confirmation_ttl_seconds=settings.agent.confirmation_ttl_seconds,
+        max_amount_per_transfer=settings.transfer.max_amount_per_transfer,
+    )
+
+
+PendingActionServiceDep = Annotated[
+    PendingActionService, Depends(get_pending_action_service)
+]
+
+
+def get_message_service(
+    session: SessionDep, graph: GraphDep, pending_actions: PendingActionServiceDep
+) -> MessageService:
     """Функция для инъекции зависимости MessageService"""
 
     return MessageService(
-        session,
-        graph,
-        agent_config=settings.agent,
+        session, graph, agent_config=settings.agent, pending_actions=pending_actions
     )
 
 

@@ -4,7 +4,7 @@ from typing import Annotated
 from langchain_core.tools import BaseTool, ToolException, tool
 from langgraph.prebuilt import ToolRuntime
 from langgraph.types import interrupt
-from pydantic import EmailStr, Field
+from pydantic import EmailStr, Field, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.graph.state import AgentContext
@@ -74,70 +74,76 @@ def make_create_transfer(deps: ToolDeps) -> BaseTool:
         amount — сумма перевода в тенге, не больше двух знаков после запятой.
         """
 
-        tool_call_id = runtime.tool_call_id
-
-        if tool_call_id is None:
-            raise RuntimeError("create_transfer called without tool_call_id")
-
         try:
-            async with deps.session_factory() as session:
-                prepared = await pending_actions(session).prepare_transfer(
-                    tool_call_id=tool_call_id,
-                    chat_id=runtime.context.chat_id,
-                    user_id=runtime.context.user_id,
-                    recipient_email=recipient_email,
-                    amount=amount,
-                )
+            tool_call_id = runtime.tool_call_id
 
-        except TRANSFER_SERVICE_ERRORS as exc:
-            raise to_tool_exception(exc, deps)
+            if tool_call_id is None:
+                raise RuntimeError("create_transfer called without tool_call_id")
 
-        action_id = prepared.id
+            try:
+                async with deps.session_factory() as session:
+                    prepared = await pending_actions(session).prepare_transfer(
+                        message_id=runtime.context.message_id,
+                        tool_call_id=tool_call_id,
+                        chat_id=runtime.context.chat_id,
+                        user_id=runtime.context.user_id,
+                        recipient_email=recipient_email,
+                        amount=amount,
+                    )
 
-        interrupt(
-            {
-                "action_id": str(action_id),
-                "recipient": prepared.payload["recipient_masked_name"],
-                "amount": prepared.payload["amount"],
-                "currency": deps.currency,
-            }
-        )
+            except TRANSFER_SERVICE_ERRORS as exc:
+                raise to_tool_exception(exc, deps)
 
-        async with deps.session_factory() as session:
-            current = await pending_actions(session).find_action_by_id(
-                action_id=action_id
+            action_id = prepared.id
+
+            interrupt(
+                {
+                    "action_id": str(action_id),
+                    "recipient": prepared.payload["recipient_masked_name"],
+                    "amount": prepared.payload["amount"],
+                    "currency": deps.currency,
+                }
             )
 
-        if current is None:
-            raise RuntimeError(f"Pending action {action_id} disappeared after resume")
-
-        if current.status == PendingActionStatus.REJECTED:
-            return "Клиент отменил перевод."
-
-        if current.status == PendingActionStatus.APPROVED:
             async with deps.session_factory() as session:
-                transfer_payload = TransferPayload.model_validate(current.payload)
+                current = await pending_actions(session).find_action_by_id(
+                    action_id=action_id
+                )
 
-                sender_id = runtime.context.user_id
+            if current is None:
+                raise RuntimeError(
+                    f"Pending action {action_id} disappeared after resume"
+                )
 
-                idempotency_key = f"agent:{runtime.context.chat_id}:{tool_call_id}"
+            if current.status == PendingActionStatus.REJECTED:
+                return "Клиент отменил перевод."
 
-                try:
-                    transfer = await TransferService(
-                        session, demo_delay=deps.transfer_demo_delay
-                    ).transfer_atomic_update(
-                        from_user_id=sender_id,
-                        to_user_id=transfer_payload.recipient_id,
-                        amount=transfer_payload.amount,
-                        idempotency_key=idempotency_key,
-                    )
-                except TRANSFER_SERVICE_ERRORS as exc:
-                    raise to_tool_exception(exc, deps)
+            if current.status == PendingActionStatus.APPROVED:
+                async with deps.session_factory() as session:
+                    transfer_payload = TransferPayload.model_validate(current.payload)
 
-                return f"Перевод выполнен: {format_money(transfer.amount, deps.currency)} получателю {transfer_payload.recipient_masked_name}."
+                    sender_id = runtime.context.user_id
 
-        raise RuntimeError(
-            f"Unexpected pending action status after resume: {current.status}"
-        )
+                    idempotency_key = f"agent:{runtime.context.chat_id}:{tool_call_id}"
+
+                    try:
+                        transfer = await TransferService(
+                            session, demo_delay=deps.transfer_demo_delay
+                        ).transfer_atomic_update(
+                            from_user_id=sender_id,
+                            to_user_id=transfer_payload.recipient_id,
+                            amount=transfer_payload.amount,
+                            idempotency_key=idempotency_key,
+                        )
+                    except TRANSFER_SERVICE_ERRORS as exc:
+                        raise to_tool_exception(exc, deps)
+
+                    return f"Перевод выполнен: {format_money(transfer.amount, deps.currency)} получателю {transfer_payload.recipient_masked_name}."
+
+            raise RuntimeError(
+                f"Unexpected pending action status after resume: {current.status}"
+            )
+        except ValidationError as exc:
+            raise RuntimeError("Internal validation error in create_transfer") from exc
 
     return create_transfer

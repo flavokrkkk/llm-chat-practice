@@ -16,6 +16,7 @@ from app.utils.enums import PendingActionKind, PendingActionStatus
 
 if TYPE_CHECKING:
     from app.infrastructure.database.models.chat import Chat
+    from app.infrastructure.database.models.message import Message
     from app.infrastructure.database.models.user import User
 
 
@@ -41,6 +42,9 @@ class PendingAction(UUIDPkMixin, CreatedAtMixin, Base):
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
+    message_id: Mapped[UUID] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), index=True
+    )
     tool_call_id: Mapped[str] = mapped_column(String(255))
     kind: Mapped[PendingActionKind] = mapped_column(
         str_enum(PendingActionKind, name="kind", length=32)
@@ -56,5 +60,8 @@ class PendingAction(UUIDPkMixin, CreatedAtMixin, Base):
     chat: Mapped["Chat"] = relationship(
         back_populates="pending_actions",
         lazy="raise",
+    )
+    message: Mapped["Message"] = relationship(
+        back_populates="pending_actions", lazy="raise"
     )
     user: Mapped["User"] = relationship(back_populates="pending_actions", lazy="raise")

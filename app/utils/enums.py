@@ -31,3 +31,14 @@ class RateLimitScope(enum.StrEnum):
 class Node(enum.StrEnum):
     AGENT = "agent"
     TOOLS = "tools"
+
+
+class Decision(enum.StrEnum):
+    APPROVE = "approve"
+    REJECT = "reject"
+
+
+DECISION_TO_STATUS = {
+    Decision.APPROVE: PendingActionStatus.APPROVED,
+    Decision.REJECT: PendingActionStatus.REJECTED,
+}

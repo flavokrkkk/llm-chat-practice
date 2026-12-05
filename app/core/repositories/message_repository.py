@@ -6,7 +6,6 @@ from sqlalchemy import func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.schemas.base import CursorPaginationResponse, PaginationResponse
-from app.core.schemas.chat import ChatId
 from app.core.schemas.message import MessageRole, MessageSchema
 from app.infrastructure.database.models import Chat, Message
 from app.infrastructure.errors.exceptions import NotFoundError
@@ -16,7 +15,7 @@ from .base_repository import SqlAlchemyRepository
 
 class MessageRepository(SqlAlchemyRepository):
     async def get_chat_messages(
-        self, user_id: UUID, chat_id: ChatId, limit: int
+        self, user_id: UUID, chat_id: UUID, limit: int
     ) -> list[MessageSchema]:
 
         query = (
@@ -35,7 +34,7 @@ class MessageRepository(SqlAlchemyRepository):
         return messages
 
     async def get_chat_messages_offset(
-        self, user_id: UUID, chat_id: ChatId, limit: int, offset: int
+        self, user_id: UUID, chat_id: UUID, limit: int, offset: int
     ) -> PaginationResponse:
 
         total_query = select(func.count(Message.id)).where(Message.chat_id == chat_id)
@@ -64,7 +63,7 @@ class MessageRepository(SqlAlchemyRepository):
     async def get_chat_messages_keyset(
         self,
         user_id: UUID,
-        chat_id: ChatId,
+        chat_id: UUID,
         limit: int,
         cursor_id: Optional[UUID] = None,
         cursor_created_at: Optional[datetime] = None,
@@ -104,7 +103,7 @@ class MessageRepository(SqlAlchemyRepository):
 
     async def create_or_get_message(
         self,
-        chat_id: ChatId,
+        chat_id: UUID,
         content: str,
         idempotency_key: str | None,
     ) -> tuple[MessageSchema, bool]:
@@ -141,7 +140,7 @@ class MessageRepository(SqlAlchemyRepository):
 
     async def create_reply(
         self,
-        chat_id: ChatId,
+        chat_id: UUID,
         content: str,
         reply_to_id: UUID,
         tokens_in: int | None = None,

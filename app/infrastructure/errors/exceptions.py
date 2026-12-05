@@ -86,3 +86,15 @@ class SelfTransferError(AppException):
 
     status_code = status.HTTP_400_BAD_REQUEST
     error_code = "SELF_TRANSFER"
+
+
+class ConfirmationPendingError(AppException):
+    """В чате ждёт подтверждения действие агента — например, перевод.
+
+    Новые сообщения не принимаются, пока клиент не подтвердит или не отклонит
+    его кнопкой: иначе ответ «подтвердить» текстом попал бы к модели, а
+    подтверждение должно идти только через эндпоинт действия.
+    """
+
+    status_code = status.HTTP_409_CONFLICT
+    error_code = "CONFIRMATION_PENDING"

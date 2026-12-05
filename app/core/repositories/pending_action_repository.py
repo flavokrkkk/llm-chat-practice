@@ -2,7 +2,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.schemas.pending_action import PendingActionSchema
@@ -13,6 +13,20 @@ from .base_repository import SqlAlchemyRepository
 
 
 class PendingActionRepository(SqlAlchemyRepository):
+    async def has_pending(
+        self,
+        chat_id: UUID,
+    ) -> bool:
+        query = select(
+            exists().where(
+                PendingAction.chat_id == chat_id,
+                PendingAction.status == PendingActionStatus.PENDING,
+                PendingAction.expires_at > func.now(),
+            )
+        )
+
+        return bool(await self.session.scalar(query))
+
     async def find_by_id(self, action_id: UUID) -> PendingActionSchema | None:
         query = select(PendingAction).where(PendingAction.id == action_id)
 
@@ -36,6 +50,7 @@ class PendingActionRepository(SqlAlchemyRepository):
         tool_call_id: str,
         chat_id: UUID,
         user_id: UUID,
+        message_id: UUID,
         kind: PendingActionKind,
         payload: dict[str, Any],
         ttl_seconds: int,
@@ -46,6 +61,7 @@ class PendingActionRepository(SqlAlchemyRepository):
                 tool_call_id=tool_call_id,
                 user_id=user_id,
                 chat_id=chat_id,
+                message_id=message_id,
                 kind=kind,
                 payload=payload,
                 expires_at=func.now() + timedelta(seconds=ttl_seconds),
@@ -79,6 +95,7 @@ class PendingActionRepository(SqlAlchemyRepository):
         self,
         action_id: UUID,
         user_id: UUID,
+        chat_id: UUID,
         decision: PendingActionStatus,
     ) -> PendingActionSchema | None:
         query = (
@@ -88,6 +105,7 @@ class PendingActionRepository(SqlAlchemyRepository):
                 PendingAction.user_id == user_id,
                 PendingAction.expires_at > func.now(),
                 PendingAction.status == PendingActionStatus.PENDING,
+                PendingAction.chat_id == chat_id,
             )
             .values(status=decision, resolved_at=func.now())
         ).returning(PendingAction)

@@ -55,6 +55,7 @@ class PendingActionService:
         self,
         action_id: UUID,
         user_id: UUID,
+        chat_id: UUID,
         decision: PendingActionStatus,
     ) -> PendingActionSchema:
 
@@ -66,7 +67,7 @@ class PendingActionService:
 
         async with self.session.begin():
             pending_action = await self.pending_action_repository.change_status(
-                action_id, user_id, decision
+                action_id=action_id, user_id=user_id, chat_id=chat_id, decision=decision
             )
 
             if pending_action is not None:
@@ -92,6 +93,7 @@ class PendingActionService:
         tool_call_id: str,
         user_id: UUID,
         chat_id: UUID,
+        message_id: UUID,
         recipient_email: str,
         amount: Decimal,
     ) -> PendingActionSchema:
@@ -133,6 +135,7 @@ class PendingActionService:
                 tool_call_id=tool_call_id,
                 chat_id=chat_id,
                 user_id=user_id,
+                message_id=message_id,
                 kind=PendingActionKind.TRANSFER,
                 payload=transfer_payload.model_dump(mode="json"),
                 ttl_seconds=self.confirmation_ttl_seconds,
